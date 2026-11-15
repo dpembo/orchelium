@@ -119,7 +119,7 @@ app.post('/invite/:token/:username', validateCsrf, asyncHandler(async (req, res)
 app.post('/login.html', validateCsrf, asyncHandler(async (req, res) => {
   const { username, password } = req.body;
   const redirect = safeRedirect(req.body.redirect, '');
-  const ipAddress = req.headers['x-forwarded-for'] || req.ip;
+  const ipAddress = req.ip || 'unknown';
   logger.info(`Logging in user ${username} from IP: ${ipAddress}`);
 
   const user = await User.getUserByUsername(username.toLowerCase());
@@ -167,7 +167,11 @@ app.post('/login.html', validateCsrf, asyncHandler(async (req, res) => {
   logger.debug("passwords match - authentication successful");
   user.lastLogin = Date.now();
   await User.updateUser(user);
-  req.session.user = user;
+
+  await new Promise((resolve, reject) => {
+    req.session.regenerate((err) => (err ? reject(err) : resolve()));
+  });
+  req.session.username = user.username;
 
   if (serverConfig.server.loginSuccessEnabled == "true") {
     notifier.sendNotification("UserAuthentication",

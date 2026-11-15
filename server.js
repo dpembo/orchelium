@@ -735,8 +735,12 @@ if (process.env.ORCHELIUM_TRUST_PROXY === 'true') {
 }
 
 logger.info(`Running in ${isProduction ? 'production' : 'development'} mode`);
-logger.info(`Set NODE_ENV to 'production' for production mode`);
-logger.info(`Set ORCHELIUM_TRUST_PROXY to 'true' if running behind a reverse proxy (e.g., Nginx) to ensure secure cookies`);
+logger.info(isProduction
+  ? 'Session cookie is marked Secure. Use this only when the browser reaches the hub over HTTPS.'
+  : 'Session cookie is not marked Secure, so plain HTTP on the LAN can sign in.');
+logger.info(process.env.ORCHELIUM_TRUST_PROXY === 'true'
+  ? 'Trusting one reverse proxy for X-Forwarded-For and X-Forwarded-Proto.'
+  : 'Not trusting X-Forwarded-For. Set ORCHELIUM_TRUST_PROXY=true only when a TLS proxy is in front of the hub.');
 
 
 //app.use(express.static('public'));
@@ -794,9 +798,12 @@ app.use((req, res, next) => {
   next();
 });
 
-// Make currentUser available in every EJS template (populated by isAuthenticated)
+// Make currentUser available in every EJS template. A legacy session that still
+// holds a full user record is reduced to the username before the session is saved.
+// isAuthenticated reloads the public user from the database for protected routes.
 app.use((req, res, next) => {
-  res.locals.currentUser = req.session.user || null;
+  const publicUser = User.retainSessionIdentity(req);
+  res.locals.currentUser = publicUser || req.user || null;
   res.locals.hasPerm = (permission) => User.hasPermission(res.locals.currentUser, permission);
   next();
 });

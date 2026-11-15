@@ -27,6 +27,7 @@ const PERMISSIONS = {
   ORCHESTRATIONS_EDIT:       'orchestrations.edit',
   ORCHESTRATIONS_DELETE:     'orchestrations.delete',
   ORCHESTRATIONS_EXPORT:     'orchestrations.export',
+  ORCHESTRATIONS_EXECUTE:    'orchestrations.execute',
 
   SCRIPTS_VIEW:              'scripts.view',
   SCRIPTS_CREATE:            'scripts.create',
@@ -92,6 +93,7 @@ const ROLE_PRESETS = {
     PERMISSIONS.ORCHESTRATIONS_VIEW,
     PERMISSIONS.ORCHESTRATIONS_EDIT,
     PERMISSIONS.ORCHESTRATIONS_EXPORT,
+    PERMISSIONS.ORCHESTRATIONS_EXECUTE,
     PERMISSIONS.SCRIPTS_VIEW,
     PERMISSIONS.SCRIPTS_TEST,
   ],
@@ -112,6 +114,7 @@ const ROLE_PRESETS = {
     PERMISSIONS.ORCHESTRATIONS_EDIT,
     PERMISSIONS.ORCHESTRATIONS_DELETE,
     PERMISSIONS.ORCHESTRATIONS_EXPORT,
+    PERMISSIONS.ORCHESTRATIONS_EXECUTE,
     PERMISSIONS.SCRIPTS_VIEW,
     PERMISSIONS.SCRIPTS_CREATE,
     PERMISSIONS.SCRIPTS_IMPORT,
@@ -125,7 +128,7 @@ const ROLE_PRESETS = {
 
 // Schema version key stored in the DB to track migrations
 const SCHEMA_VERSION_KEY = '_schema_version';
-const CURRENT_SCHEMA_VERSION = 2;
+const CURRENT_SCHEMA_VERSION = 3;
 
 class Users {
   emailer = null;
@@ -226,6 +229,32 @@ class Users {
         }
         if (settingsPermissionMigrated > 0) {
           this.debug.info(`Granted settings.access to ${settingsPermissionMigrated} user(s) based on legacy settings.* permissions`);
+        }
+      }
+
+      // v3: orchestration execute is separate from view. Grant it to accounts
+      // that can already create or change orchestrations (operator and manager).
+      if (currentVersion < 3) {
+        const qualifiesForExecute = [
+          PERMISSIONS.ORCHESTRATIONS_CREATE,
+          PERMISSIONS.ORCHESTRATIONS_EDIT,
+          PERMISSIONS.ORCHESTRATIONS_DELETE,
+          PERMISSIONS.ORCHESTRATIONS_IMPORT,
+        ];
+        let executeGranted = 0;
+        for await (const [key, value] of db.iterator({})) {
+          if (key === SCHEMA_VERSION_KEY) continue;
+          if (typeof value !== 'object' || !value.username || value.isSuperAdmin) continue;
+          if (!Array.isArray(value.permissions)) continue;
+          if (value.permissions.includes(PERMISSIONS.ORCHESTRATIONS_EXECUTE)) continue;
+          if (!value.permissions.some((p) => qualifiesForExecute.includes(p))) continue;
+          value.permissions.push(PERMISSIONS.ORCHESTRATIONS_EXECUTE);
+          value.updatedAt = now;
+          await db.put(key, value);
+          executeGranted++;
+        }
+        if (executeGranted > 0) {
+          this.debug.info(`Granted orchestrations.execute to ${executeGranted} user(s) who can already change orchestrations`);
         }
       }
 
@@ -534,6 +563,65 @@ class Users {
   // PERMISSION HELPERS
   // ----------------------------------------------------------
 
+  // Fields that must never be copied into the session store.
+  toPublicUser(user) {
+    if (!user || typeof user !== 'object') return null;
+    const {
+      password,
+      resetPasswordToken,
+      resetPasswordExpires,
+      inviteToken,
+      inviteExpires,
+      ...safe
+    } = user;
+    safe.permissions = this.normalizePermissions(safe.permissions || []);
+    return safe;
+  }
+
+  // Username kept in the session. Accepts a legacy session that still holds a user record.
+  sessionUsername(req) {
+    const session = req && req.session;
+    if (!session) return null;
+    if (typeof session.username === 'string' && session.username) return session.username;
+    if (session.user && typeof session.user.username === 'string' && session.user.username) {
+      return session.user.username;
+    }
+    return null;
+  }
+
+  // Expose a public user for this request only. `user` is non-enumerable so
+  // express-session's JSON save keeps `{ username }` and not the record.
+  bindSessionUser(req, publicUser) {
+    if (!req.session || !publicUser || !publicUser.username) return;
+    req.session.username = publicUser.username;
+    if (Object.prototype.hasOwnProperty.call(req.session, 'user')) {
+      delete req.session.user;
+    }
+    Object.defineProperty(req.session, 'user', {
+      value: publicUser,
+      enumerable: false,
+      configurable: true,
+      writable: true,
+    });
+    req.user = publicUser;
+  }
+
+  // If a previous version stored the whole user, replace it with the username
+  // before this request is saved.
+  retainSessionIdentity(req) {
+    if (!req.session) return null;
+    const username = this.sessionUsername(req);
+    if (!username) return null;
+    const descriptor = Object.getOwnPropertyDescriptor(req.session, 'user');
+    if (descriptor && descriptor.enumerable && descriptor.value) {
+      const publicUser = this.toPublicUser(descriptor.value);
+      this.bindSessionUser(req, publicUser);
+      return publicUser;
+    }
+    req.session.username = username;
+    return req.user || null;
+  }
+
   hasPermission(user, permission) {
     if (!user) return false;
     if (user.isSuperAdmin) return true;
@@ -555,25 +643,27 @@ class Users {
   // EXPRESS MIDDLEWARE
   // ----------------------------------------------------------
 
-  // isAuthenticated: checks session, reloads user from DB (for session revocation),
-  // and sets res.locals.currentUser for EJS views.
+  // isAuthenticated: checks the session username, reloads a public user from the
+  // database (so deactivation and permission changes apply immediately), and
+  // sets res.locals.currentUser for EJS views. The password hash and reset or
+  // invite tokens are not written back to the session.
   isAuthenticated = async (req, res, next) => {
-    if (!req.session.user) {
+    const username = this.sessionUsername(req);
+    if (!username) {
       const fullUrl = req.originalUrl;
       return res.redirect(
         `/login.html?message=User+Not+Authenticated&redirect=${encodeURIComponent(fullUrl)}`
       );
     }
     try {
-      const freshUser = await this.getUserByUsername(req.session.user.username);
+      const freshUser = await this.getUserByUsername(username);
       if (!freshUser || !freshUser.isActive) {
         req.session.destroy(() => {});
         return res.redirect('/login.html?message=Account+has+been+deactivated');
       }
-      // Keep session fresh
-      req.session.user = freshUser;
-      // Make available to all EJS views without modifying every render call
-      res.locals.currentUser = freshUser;
+      const publicUser = this.toPublicUser(freshUser);
+      this.bindSessionUser(req, publicUser);
+      res.locals.currentUser = publicUser;
       next();
     } catch (err) {
       next(err);
@@ -581,7 +671,7 @@ class Users {
   };
 
   // requirePermission: middleware factory — call as User.requirePermission(PERMISSIONS.X)
-  // Must be used AFTER User.isAuthenticated (relies on req.session.user being fresh).
+  // Must be used AFTER User.isAuthenticated (relies on the public user loaded for this request).
   requirePermission(permission) {
     return (req, res, next) => {
       const user = req.session.user;

@@ -27,7 +27,7 @@ Orchelium is a lightweight yet powerful solution for managing and scheduling she
 - **installation.md** — How to install and set up Orchelium (Docker & manual), including all environment variables
 - **backup-schedules.md** — Creating and managing job schedules; interactive script testing from the editor
 - **orchestrations.md** — Building complex workflows with the visual orchestration builder, including all node types and template substitution
-- **user-management.md** — User setup, login, and password management
+- **user-management.md** — User setup, login, password management, and HTTPS in front of the hub
 - **settings-config.md** — Server and agent configuration options, backup & restore, rule-based thresholds, webhooks
 - **agent-connection-token.md** — Per-agent connection tokens, legacy agents, rotation, and MQTT broker login
 - **plugins.md** — Plugin Manager UI: browsing the official registry, installing/updating/uninstalling plugins, categories, and writing custom plugins

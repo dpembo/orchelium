@@ -310,9 +310,9 @@ if (Array.isArray(historyList)) {
                 </a>
                 <a title="Edit Orchestration" href="/orchestrationBuilder.html?id=<%=encodeURIComponent(historyList[i].jobId)%>&redir=<%=encodeURIComponent('/history.html')%>"><i class="material-icons <%=classVal%> vertTop">edit</i></a>
                 <% if(parseInt(historyList[i].returnCode)!=0) {%>
-                  <% if(!historyList[i].wasRerunAt) {%>
+                  <% if(!historyList[i].wasRerunAt && hasPerm('orchestrations.execute') && hasPerm('history.resubmit')) {%>
                     <a title="Re-run Orchestration" onclick="runOrchestrationFromHistory('<%=historyList[i].jobId%>','<%=historyList[i].executionId%>')"><i class="material-icons <%=classVal%> vertTop" style="cursor:pointer;">play_circle</i></a>
-                  <% } else {%>
+                  <% } else if(historyList[i].wasRerunAt) {%>
                     <span title="Re-run executed on <%=historyList[i].wasRerunAt%>" class="material-icons <%=classVal%> vertTop" style="cursor: help;">done</span>
                   <% } %>
                 <% } %>

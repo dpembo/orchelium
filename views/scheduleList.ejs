@@ -619,7 +619,9 @@ if (Array.isArray(schedules)) {
                   <a id="openModalButton<%=i%>" onclick="openModal('<%=schedules[i].jobName%>',<%=i%>);" title="delete" href="#<%=schedules[i].jobName%>"><i class="<%=btnClass%> material-icons vertMid">delete</i></a>
                   <% } %>
                   <% if(schedules[i].scheduleMode === 'orchestration') { %>
+                    <% if (hasPerm('orchestrations.execute')) { %>
                     <a title="Run now" onclick="runOrchestrationSchedule('<%= schedules[i].orchestrationId %>', <%= i %>)" style="cursor: pointer;"><i class="material-icons <%=btnClass%> vertMid">play_circle</i></a>
+                    <% } %>
                   <% } else { %>
                     <a title="Run now" onclick="runClassicSchedule(<%= i %>)" style="cursor: pointer;"><i class="material-icons <%=btnClass%> vertMid">play_circle</i></a>
                   <% } %>

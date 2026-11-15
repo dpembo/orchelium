@@ -397,7 +397,9 @@ function isSelected(inValue, compareValue) {
           <button type="button" class="header-action-btn" id="redo-btn" title="Redo" onclick="OrchEditor.redo()"><i class="material-icons" style="font-size:16px;">redo</i></button>
           <button type="button" class="header-action-btn" id="btn-auto-layout" title="Auto Layout" onclick="if (window.OrchEditor && OrchEditor.autoLayout) OrchEditor.autoLayout(); else console.error('OrchEditor.autoLayout missing — hard-refresh to load latest editor.js')"><i class="material-icons" style="font-size:16px;">auto_fix_high</i></button>
           <button type="button" class="header-action-btn" onclick="listSchedulesForOrchestration()" title="View schedules that use this orchestration"><i class="material-icons" style="font-size:16px;">list</i> List Jobs</button>
+          <% if (hasPerm('orchestrations.execute')) { %>
           <button type="button" class="header-action-btn" onclick="runOrchestration()" title="Execute the orchestration"><i class="material-icons" style="font-size:16px;">play_arrow</i> Run</button>
+          <% } %>
           <button type="button" class="header-action-btn" onclick="cancelOrchestrationChanges()" title="Discard changes and return to list"><i class="material-icons" style="font-size:16px;">cancel</i> Cancel</button>
           <button type="button" class="header-action-btn" id="export-button" onclick="exportCurrentOrchestration()" title="Save this orchestration before exporting" disabled><i class="material-icons" style="font-size:16px;">file_download</i> Export</button>
           <button type="button" class="header-action-btn toolbar-primary" onclick="saveOrchestration()"><i class="material-icons" style="font-size:16px;">save</i> Save</button>

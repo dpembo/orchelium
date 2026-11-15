@@ -58,6 +58,10 @@ Set using `-e NAME=value` on `docker run`, or under `environment:` in Docker Com
 | TZ | Time zone to ensure the container operates in your correct time zone for display of date/times.  Time zone names follow the standard IANA database, of which you can find a list via [wikipedia](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)| Europe/London |
 | ORCHELIUM_ENCRYPTION_KEY | Optional override for the hub data-encryption key stored in `data/encryption-key`. When unset, a new install gets a random key. An existing install that already has encrypted secrets and no key file keeps `CHANGEIT` until you change it in Settings. While this variable is set, Settings cannot change the key. Agents that still verify enrollment with the hub key need the same value. |MySecretKey|
 | ORCHELIUM_KEY_ENFORCE | Controls hub behaviour when the live encryption key is still the default `CHANGEIT`. Accepted values: `strict` — server refuses to start; `warn` (default) — server starts but logs a prominent warning; `silent` — server starts with no warning (not recommended outside development). | `warn` |
+| NODE_ENV | Leave unset for plain HTTP on the LAN. Set to `production` only when a reverse proxy terminates HTTPS in front of the hub. That marks the session cookie `Secure`. | `production` |
+| ORCHELIUM_TRUST_PROXY | Leave unset for a direct connection. Set to `true` only together with `NODE_ENV=production`, when Nginx, Apache, or another proxy terminates TLS. The hub then uses `X-Forwarded-Proto` and `X-Forwarded-For`. | `true` |
+
+Proxy configuration for Nginx and Apache is in [User Management — Sessions and HTTPS](./user-management.md#sessions-and-https).
 
 #### Docker Compose
 

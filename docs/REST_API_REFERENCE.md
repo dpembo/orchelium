@@ -128,7 +128,8 @@ All REST API endpoints require authentication unless otherwise noted. Orchelium 
   - Users log in via `/login.html` using a username and password.
   - On successful login, a session is created and stored using `express-session`.
   - The session is maintained via a session cookie.
-  - Most API routes are protected by the `User.isAuthenticated` middleware, which checks for a valid session (`req.session.user`).
+  - The session stores the username. It does not store the password hash or reset and invite tokens.
+  - Most API routes are protected by the `User.isAuthenticated` middleware, which loads the account for that username on each request.
   - If not authenticated, the user is redirected to the login page.
 
 - **User Management:**
@@ -147,7 +148,7 @@ All REST API endpoints require authentication unless otherwise noted. Orchelium 
 
 - **Example Authentication Flow:**
   1. User visits `/login.html` and submits credentials.
-  2. If valid, `req.session.user` is set and the user is redirected to the app.
+  2. If valid, the hub starts a new session that stores the username, then redirects to the app.
   3. All subsequent requests include the session cookie for authentication.
 
 ---
@@ -1091,7 +1092,7 @@ The following endpoints manage orchestration job definitions and trigger their e
 | **Output** | `{ "success": true, "message": "Orchestration job [backup-pipeline] deleted" }` | |
 
 #### Execute an Orchestration Job
-`POST /rest/orchestration/jobs/:jobId/execute` | Trigger an orchestration job. Returns immediately with an `executionId`; the job runs asynchronously. Optionally pass `rerunFrom` (a node ID) to re-run from a specific point in a previous execution.
+`POST /rest/orchestration/jobs/:jobId/execute` | Trigger an orchestration job. Requires `orchestrations.execute`. Returns immediately with an `executionId`; the job runs asynchronously. Optionally pass `rerunFrom` (a node ID) to re-run from a specific point in a previous execution.
 
 | Property | Value | Example |
 |---|---|---|

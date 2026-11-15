@@ -229,7 +229,7 @@
               ${CAN_ORCH_EDIT   ? `<a title="edit" href="/orchestrationBuilder.html?id=${encodeURIComponent(orchId)}"><i class="material-icons tableIconButton vertMid">edit</i></a>` : ''}
               ${CAN_ORCH_EXPORT ? `<a title="export" onclick="exportOrchestration('${escapeQuotes(orchId)}')"><i class="material-icons tableIconButton vertMid" style="cursor: pointer;">download</i></a>` : ''}
               ${CAN_ORCH_DELETE ? `<a title="delete" onclick="deleteOrchestration('${escapeQuotes(orchId)}', '${orchNameForOnclick}')"><i class="material-icons tableIconButton vertMid" style="cursor: pointer;">delete</i></a>` : ''}
-              <a title="run" onclick="runOrchestration('${escapeQuotes(orchId)}')"><i class="material-icons tableIconButton vertMid" style="cursor: pointer;">play_circle</i></a>
+              ${CAN_ORCH_EXECUTE ? `<a title="run" onclick="runOrchestration('${escapeQuotes(orchId)}')"><i class="material-icons tableIconButton vertMid" style="cursor: pointer;">play_circle</i></a>` : ''}
             </td>
           </tr>
         `;
@@ -331,6 +331,7 @@ const CAN_ORCH_CREATE = <%- hasPerm('orchestrations.create') ? 'true' : 'false' 
 const CAN_ORCH_EDIT   = <%- hasPerm('orchestrations.edit')   ? 'true' : 'false' %>;
 const CAN_ORCH_DELETE = <%- hasPerm('orchestrations.delete') ? 'true' : 'false' %>;
 const CAN_ORCH_EXPORT = <%- hasPerm('orchestrations.export') ? 'true' : 'false' %>;
+const CAN_ORCH_EXECUTE = <%- hasPerm('orchestrations.execute') ? 'true' : 'false' %>;
 const CAN_ORCH_IMPORT = <%- hasPerm('orchestrations.import') ? 'true' : 'false' %>;
 </script>
 

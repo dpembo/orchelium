@@ -714,7 +714,9 @@ app.post('/runSchedule.html', validateCsrf, User.isAuthenticated, User.requirePe
   if (schedule && schedule.scheduleMode === 'orchestration') {
     try {
       const orchestrationId = schedule.orchestrationId;
-      if (!orchestrationId) {
+      if (!User.hasPermission(req.session.user, PERMISSIONS.ORCHESTRATIONS_EXECUTE)) {
+        errorMessage = "You do not have permission to execute orchestrations";
+      } else if (!orchestrationId) {
         errorMessage = "Orchestration not configured for this schedule";
       } else {
         // Generate execution ID immediately (same as orchestrationEngine does)

@@ -147,7 +147,7 @@ app.post('/rest/orchestration/jobs/:jobId/executions/:executionId/markAsRerun', 
   }
 }));
 
-app.post('/rest/orchestration/jobs/:jobId/execute', User.isAuthenticated, User.requirePermission(PERMISSIONS.ORCHESTRATIONS_VIEW), asyncHandler(async (req, res) => {
+app.post('/rest/orchestration/jobs/:jobId/execute', User.isAuthenticated, User.requirePermission(PERMISSIONS.ORCHESTRATIONS_EXECUTE), asyncHandler(async (req, res) => {
   const { jobId } = req.params;
   const { rerunFrom } = req.body || {};  
   

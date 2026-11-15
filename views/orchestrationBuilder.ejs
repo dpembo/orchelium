@@ -600,10 +600,12 @@ function isSelected(inValue,compareValue){
               <i class="material-icons">assignment</i>
               List Jobs
             </button>
+            <% if (hasPerm('orchestrations.execute')) { %>
             <button id="run-button" class="header-action-btn" onclick="runOrchestration()" title="Execute the orchestration">
               <i class="material-icons">play_arrow</i>
               Run
             </button>
+            <% } %>
             <button class="header-action-btn" onclick="cancelOrchestrationChanges()" title="Discard changes and return to list">
               <i class="material-icons">cancel</i>
               Cancel
